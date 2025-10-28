@@ -1,0 +1,91 @@
+#include <kipr/wombat.h>
+// Declaring variables
+int servop = 0;
+int lmotor = 3;
+int rmotor = 0;
+int lspeed = 100;
+int rspeed = 100;
+int slspeed = 50;
+int srspeed = 50;
+int pausetimelimit = 300;
+int linelimit = 300;
+int fet = 0;
+int fsensor = 5;
+int count = 0;
+int flagtime = 500;
+int veerbig = 90;
+int veersmall = 10;
+int flaglow = 650;
+int flaghigh = 1300;
+int sleeptime = 1500;
+int countlimit = 6;
+int frontwall = 2800;
+int linewall = 1400;
+//FUNCTION DEFINITIONS
+void forward() 
+{
+    printf("MOVING FORWARD\n");
+    motor(rmotor,rspeed);
+    motor(lmotor,lspeed);
+}
+void slowforward()
+{
+    printf("MOVING FORWARD\n");
+    motor(rmotor,srspeed);
+    motor(lmotor,slspeed);
+}
+void srturn()
+{
+    printf("TURNING SRIGHT\n");
+    motor(rmotor,-srspeed);
+    motor(lmotor,slspeed);
+    msleep(pausetimelimit);
+}    
+// BIG FUNCTION
+void approach()
+{
+    while(analog(fsensor)<=linewall){
+        forward();
+    }
+}
+void sonar()
+{
+    while(analog(fet)<=frontwall){ //Always move forward
+        slowforward();
+        if(analog(fsensor)>=linelimit){ //If no line, move left toward line
+            slspeed = veerbig;
+            srspeed = veersmall;
+            printf("Off Line\n");
+        }
+        if(analog(fsensor)<linelimit){ //If line, move off line
+            slspeed = veersmall;
+            srspeed = veerbig;
+            printf("On Line\n");
+        }
+    }
+}
+void servo()
+{
+    while(count<countlimit){ //counting up to wave the servo flag 6 times
+        ao();
+        enable_servos();
+        set_servo_position(servop,flaglow);
+        msleep(flagtime);
+        set_servo_position(servop,flaghigh);
+        msleep(flagtime);
+        count=count+1;
+        disable_servos();
+    }
+}
+int main()
+{      
+    approach(); //moves the Bot to the line until it sees the line
+    srturn(); //Turns right to make sure the bot is to the right of the line
+    printf("EXIT APPROACH\n");
+    ao();
+    msleep(sleeptime);
+    sonar(); //turning left and right, treating the line as a wall
+    printf("EXIT SONAR\n");
+    servo(); //Activates servo
+    return 0;
+}
